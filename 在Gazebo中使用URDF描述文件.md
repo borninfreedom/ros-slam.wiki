@@ -74,6 +74,6 @@ roslaunch rrbot_gazebo rrbot_world.launch
 ```
 * **标签的<gazebo>元素**
 * 如果使用没有reference =“”属性的<gazebo>元素，则假定<gazebo>元素用于整个机器人模型。 <gazebo>标记内<robot>的元素列在下表中：
-* Name | Type | Description
-* ---- | ---- | --------------------------
-* static | bool | 如果设置为true，则模型不可移动。 否则，模型在动力学引擎中模拟。
+| Name | Type | Description |
+| ---- | ---- | ---- |
+| static | bool | 如果设置为true，则模型不可移动。 否则，模型在动力学引擎中模拟 |
