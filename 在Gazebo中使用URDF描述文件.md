@@ -78,3 +78,66 @@ roslaunch rrbot_gazebo rrbot_world.launch
 | Name | Type | Description |
 | ---- | ---- | ---- |
 | static | bool | 如果设置为true，则模型不可移动。 否则，模型在动力学引擎中模拟 |
+
+* (译者注：这个表格用markdown语法写的时候一定要注意，语句上面空一行，不然表格不生效)
+* <gazebo>标记中不在上表中的元素将直接插入到生成的SDF的SDF <model>标记中。 这对于插件特别有用，如[ROS电机和传感器插件教程](http://gazebosim.org/tutorials?tut=ros_gzplugins)中所述。
+## 严谨地将模型推向世界(译者注：即可在Gazebo空间中，很多教程都是将导入Gazebo的模型称为world)
+* 如果您希望将URDF模型永久地附加到世界框架（地平面），则必须创建“world”link以及将其固定到模型基础的关节。 RRBot通过以下方式实现此目的：
+```
+  <!-- Used for fixing robot to Gazebo 'base_link' -->
+  <link name="world"/>
+
+  <joint name="fixed" type="fixed">
+    <parent link="world"/>
+    <child link="link1"/>
+  </joint>
+```
+* 但是，如果您有移动基座或其他移动机器人，则不需要此链接或关节。
+## Links
+* 确保您熟悉URDF [link](http://wiki.ros.org/urdf/XML/link)元素。
+* 以下是RRBot的示例链接：
+```
+ <!-- Base Link -->
+  <link name="link1">
+    <collision>
+      <origin xyz="0 0 ${height1/2}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${width} ${width} ${height1}"/>
+      </geometry>
+    </collision>
+
+    <visual>
+      <origin xyz="0 0 ${height1/2}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${width} ${width} ${height1}"/>
+      </geometry>
+      <material name="orange"/>
+    </visual>
+
+    <inertial>
+      <origin xyz="0 0 1" rpy="0 0 0"/>
+      <mass value="1"/>
+      <inertia
+        ixx="1.0" ixy="0.0" ixz="0.0"
+        iyy="1.0" iyz="0.0"
+        izz="1.0"/>
+    </inertial>
+  </link>
+```
+### 关于单位的说明
+* 根据ROS [REP 103：标准测量单位和坐标公约](http://www.ros.org/reps/rep-0103.html)，Gazebo中的单位应以米和千克为单位。 如果重力等常数手动更改，则Gazebo可能与英制单位一起使用，但默认重力为9.81 m / s ^ 2。 指定质量时，请使用千克单位。
+###  <collision>和<visual>元素
+* 这些标签在Gazebo中与Rviz中的标签基本相同。 尽管如此，重要的是指定两者，因为与一些ROS应用程序不同，如果没有明确指定<collision>元素，Gazebo将不会将<visual>元素用作<collision>元素。 相反，Gazebo会将您的link视为对激光扫描仪和碰撞检查“不可见”。
+* **简化碰撞模型**
+* 您可以对碰撞元素和视觉元素使用相同的几何图形或网格，但为了提高性能，我们强烈建议您为碰撞几何体提供简化的模型/网格。 Blender是一个用于简化网格的开源工具。 有许多闭源工具，如Maya和3DS Max，它们也可以简化网格。
+* **材料：使用适当的颜色和纹理**
+* 标准URDF可以使用RRBot中的标记指定颜色：
+```
+<material name="orange"/>
+```
+* 单独定义颜色橙色，例如在文件materials.xacro中：
+```
+<material name="orange">
+    <color rgba="${255/255} ${108/255} ${10/255} 1.0"/>
+  </material>
+```
