@@ -17,4 +17,63 @@
 为每个<joint>添加<gazebo>元素
    设置适当的阻尼动态
    添加执行器控制插件
+为<robot>元素添加<gazebo>元素
+如果机器人应严格连接到world / base_link，请添加<link name =“world”/>链接
 ```
+## <gazebo>元素
+* <gazebo>元素是URDF的扩展，用于指定Gazebo中模拟所需的其他属性。 它允许您指定以SDF格式找到的未包含在URDF格式中的属性。 <gazebo>元素中的所有元素都不是必需的，因为将自动包含默认值。 有三种不同类型的<gazebo>元素 - 一个用于<robot>标记，一个用于<link>标记，一个用于<joint>标记。 在本教程中，我们将讨论每种<gazebo>元素中的属性和元素。
+## 先决条件
+* 让你的机器人在Gazebo工作的第一步是从相应的[ROS URDF Tutorials](http://wiki.ros.org/urdf/Tutorials)获得一个可用的URDF文件。 在继续使用Gazebo配置机器人之前，通过在Rviz中查看URDF进行测试。 在本教程中，我们将使用名为RRBot的简单演示机器人。 随意跟随这个机器人或您自己的机器人。
+### 获得RRBot
+* RRBot，或“Revolute-Revolute Manipulator Robot”，是一个简单的3连杆，2关节臂，我们将用它来演示Gazebo和URDF的各种功能。 它本质上是一个[双倒立摆](https://en.wikipedia.org/wiki/Double_inverted_pendulum)，并在模拟器中演示了一些有趣的控制概念。
+*  要获取RRBot，请将[gazebo_ros_demos](https://github.com/ros-simulation/gazebo_ros_demos) Github repo克隆到catkin工作区的/ src文件夹中并重建您的工作区：
+```
+cd ~/catkin_ws/src/
+git clone https://github.com/ros-simulation/gazebo_ros_demos.git
+cd ..
+catkin_make
+```
+*  如果其中任何一个不熟悉，请确保您已阅读以前的[ROS概述教程](http://gazebosim.org/tutorials?tut=ros_overview)。
+### 在RVIZ中查看
+* 要检查一切是否正常，请在Rviz中启动RRBot：
+```
+roslaunch rrbot_description rrbot_rviz.launch
+```
+* 你应该看到我们的小机器人如此：(我就不放图片了，Fixed Frame要选/link1,具体参见[原网址](http://gazebosim.org/tutorials/?tut=ros_urdf) )
+* 如果你没有得到这个，尝试使用`killall roscore`杀死所有旧的roscore进程并重新启动RViz。
+* 您还应该能够使用Joint State Publisher窗口中的滑块来移动两个关节。
+* 重要的是，在将您的机器人转换为Gazebo工作时，您不会破坏Rviz或其他ROS应用程序功能，因此偶尔在Rviz中测试您的机器人以确保一切仍然有效是很好的。
+* [gazebo_ros_control](http://gazebosim.org/tutorials?tut=ros_control)教程将通过直接从Gazebo发布`/joint_states`来解释如何使用Rviz监视模拟机器人的状态。 在前面的示例中，Rviz中的RRBot从假的`joint_states_publisher`节点（带有滑块的窗口）获取其`/ joint_states`。
+### 检查RRBot URDF
+* 本教程的其余部分将引用RRBot URDF的各个方面。 继续，现在查看rrbot.xacro文件：
+```
+rosed rrbot_description rrbot.xacro
+```
+* 请注意，我们正在使用Xacro使一些链接和联合计算更容易。 我们还包括两个额外的文件：
+* rrbot.gazebo是一个Gazebo特定文件，包含我们大多数特定于Gazebo的包含标签的XML元素
+* materials.xacro一个简单的Rviz颜色文件，用于存储rgba值，不是必需的，但是一个很好的习惯
+### 在Gazebo中查看
+* 您还应该能够将RRBot启动到Gazebo中：
+```
+roslaunch rrbot_gazebo rrbot_world.launch
+```
+* 在启动的Gazebo窗口中，您应该看到机器人直立。 尽管默认情况下物理模拟器中没有故意干扰，但数值误差应该开始增加并导致双倒立摆在几秒钟后下降。 以下是RRBot的中间截图：（图片见原网址)
+* 最终手臂应该完全停止。 我们鼓励您在以下教程中调整和测试URDF的各个方面，以帮助您了解有关模拟URDF机器人的更多信息。
+## URDF文件的标题
+* Gazebo和所需的URDF格式中有许多API更改，其中一个不再需要Gazebo xml-schema名称空间。 如果你的URDF有类似的东西：
+```
+<robot xmlns:sensor="http://playerstage.sourceforge.net/gazebo/xmlschema/#sensor"
+       xmlns:controller="http://playerstage.sourceforge.net/gazebo/xmlschema/#controller"
+       xmlns:interface="http://playerstage.sourceforge.net/gazebo/xmlschema/#interface"
+       xmlns:xacro="http://playerstage.sourceforge.net/gazebo/xmlschema/#xacro"
+       name="pr2" >
+```
+* 你可以删除它们。 您在根元素标记中需要的只是机器人的名称，如果您使用的话，还可以选择xacro的xml命名空间：
+```
+<robot name="rrbot" xmlns:xacro="http://www.ros.org/wiki/xacro">
+```
+* **标签的<gazebo>元素**
+* 如果使用没有reference =“”属性的<gazebo>元素，则假定<gazebo>元素用于整个机器人模型。 <gazebo>标记内<robot>的元素列在下表中：
+Name | Type | Description
+-----|------|---------------------------
+static|bool|如果设置为true，则模型不可移动。 否则，模型在动力学引擎中模拟。
