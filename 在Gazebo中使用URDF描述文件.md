@@ -141,3 +141,52 @@ roslaunch rrbot_gazebo rrbot_world.launch
     <color rgba="${255/255} ${108/255} ${10/255} 1.0"/>
   </material>
 ```
+* 不幸的是，这种指定链接颜色的方法在Gazebo中不起作用，因为它采用OGRE的材质脚本来着色和纹理化链接。 相反，必须为每个链接指定Gazebo材质标记，例如:
+```
+<gazebo reference="link1">
+    <material>Gazebo/Orange</material>
+  </gazebo>
+```
+* 如前所述，在RRBot示例中，我们选择将所有Gazebo特定标记包含在名为rrbot.gazebo的辅助文件中。 你可以在那里找到<link>和<material>元素。
+* Gazebo中的默认可用材料可以在[gazebo / media / materials / scripts / gazebo.material](https://bitbucket.org/osrf/gazebo/src/default/media/materials/scripts/gazebo.material?fileviewer=file-view-default)的Gazebo源代码中找到。
+* 对于更高级或自定义的材质，您可以创建自己的OGRE颜色或纹理。请看：
+```
+[The <material> SDF documentation](http://sdformat.org/spec?ver=1.5&elem=material)
+[OGRE materials documentation](http://wiki.ogre3d.org/Materials)
+```
+* ** STL和Collada文件**
+* 与Rviz一样，Gazebo可以同时使用STL和Collada文件。 通常建议您使用Collada（.dae）文件，因为它们支持颜色和纹理，而对于STL文件，您只能使用纯色链接。
+* ** <inertial>元素**
+* 要使Gazebo物理引擎正常工作，必须按照[URDF link element](http://wiki.ros.org/urdf/XML/link)页面上的说明提供<inertial>元素。 对于在Gazebo中不被忽略的链接，它们的质量(译者注：即<mass>标签)必须大于零。 此外，零主惯性力矩（ixx，iyy，izz）的链路可能会在任何有限扭矩应用下导致无限加速。
+* 需要确定每个链接的正确值才能在Gazebo中获得准确的物理近似值。 这可以通过对机器人部件进行各种测量，或者使用包括用于近似这些值的特征的Solidworks之类的CAD软件来执行。 对于初学者，您也可以使值更高。
+* RRBot第一个链接的示例惯性元素：
+```
+ <inertial>
+      <origin xyz="0 0 ${height1/2}" rpy="0 0 0"/>
+      <mass value="1"/>
+      <inertia
+        ixx="1.0" ixy="0.0" ixz="0.0"
+        iyy="1.0" iyz="0.0"
+        izz="1.0"/>
+    </inertial>
+```
+* origin标记表示此链接的质心。 通过将质心设置为RRBot矩形链节高度的一半，我们将质量集中在中间。 您可以通过点击Gazebo的“View”菜单并同时选择“Wireframe”和“Center of Mass”来直观地检查Gazebo中URDF中的质心是否正确。
+* 在这个示例机器人中，质量和惯性矩阵都是由值组成的，因为这个机器人没有现实世界的对应物。
+* **<gazebo> Elements For Links**
+*  单独解析的元素列表：
+
+| 名字 | 类型 | 描述 |
+| ---- | ---- | ---- |
+| material | value | 视觉元素的材料 |
+| gravity | bool | 使用重力 |
+| dampingFactor | double | 链路速度的指数速度衰减 - 取值并将前一个链路速度乘以（1-dampingFactor）|
+| maxVel | double |  最大接触校正速度截断项 |
+| minDepth | double | 施加接触校正脉冲之前的最小允许深度 |
+| mu1 | double | 开放动力学引擎（ODE）定义的沿接触面的主要接触方向的摩擦系数μ（参见ODE用户指南中的参数说明）|
+| mu2 | double | 同上 | 
+| fdir1 | string | 3元组指定碰撞局部参考系中mu1的方向 |
+| kp/kd | double | 接触刚度k_p和阻尼k_d用于由ODE定义的刚体接触（ODE使用erp和cfm但是在erp / cfm和刚度/阻尼之间存在映射）| 
+| selfCollide | bool | 如果为true，则链接可能与模型中的其他链接发生冲突 |
+| maxContacts | int | 两个实体之间允许的最大联系数。 此值将覆盖物理中定义的max_contacts元素 |
+| laserRetro | double |  激光传感器返回的强度值 |
+
