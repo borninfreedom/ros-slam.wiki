@@ -1,4 +1,5 @@
 # 教程：在Gazebo中使用URDF
+#### [原文链接](http://gazebosim.org/tutorials/?tut=ros_urdf)
 * 通用机器人描述格式（URDF）是ROS中用于描述机器人所有元素的XML文件格式。要在Gazebo中使用URDF文件，必须添加一些其他特定于模拟的标记才能与Gazebo一起正常工作。本教程介绍了在Gazebo中成功使用基于URDF的机器人的必要步骤，使您无需从头开始创建单独的SDF文件并复制描述格式。Gazebo会自动将URDF转换为SDF。
 ## 背景
 * 虽然URDF在ROS中是一种有用且标准化的格式，但它们缺乏许多功能，并且尚未更新以应对机器人技术不断变化的需求。URDF只能单独指定单个机器人的运动和动态属性。URDF无法在一个世界中指定机器人本身的姿势。 它也不是通用的描述格式，因为它不能指定关节循环（平行连接），并且它缺乏摩擦和其他属性。此外，它不能指定不是机器人的东西，例如灯光，高度图等。在实现方面，URDF语法在大量使用XML属性的情况下破坏了正确的格式，这反过来又使URDF更加不灵活。也没有向后兼容的机制。
@@ -190,3 +191,71 @@ roslaunch rrbot_gazebo rrbot_world.launch
 | maxContacts | int | 两个实体之间允许的最大联系数。 此值将覆盖物理中定义的max_contacts元素 |
 | laserRetro | double |  激光传感器返回的强度值 |
 
+* 与<robot>的<gazebo>元素类似，任何未根据上表解析的任意blob都将插入到SDF中相应的<link>元素中。 这对于插件特别有用，如ROS电机和传感器插件教程中所述。
+### RRBot Example of element
+* 在RRBot中，指定了两个非固定链接的摩擦系数，以便在发生碰撞时模拟更准确的接触相互作用。 以下是示例链接的<gazebo>标记：
+```
+ <gazebo reference="link2">
+    <mu1>0.2</mu1>
+    <mu2>0.2</mu2>
+    <material>Gazebo/Black</material>
+  </gazebo>
+```
+## Joints
+* 确保您熟悉[URDF joint documentation](http://wiki.ros.org/urdf/XML/joint)。 但是，并非URDF关节记录的所有元素都适用于Gazebo：
+```
+<origin>，<parent>和<child>是必需的
+忽略<calibration>和<safety_controller>
+在<dynamics>标签中，只有damping property用于gazebo4及更早版本。 Gazebo5及以上使用friction property。
+<limit>标记中的所有属性都是可选的
+```
+### RRBot Example
+* 以下是RRBot中使用的joint:
+```
+<joint name="joint2" type="continuous">
+    <parent link="link2"/>
+    <child link="link3"/>
+    <origin xyz="0 ${width} ${height2 - axel_offset*2}" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <dynamics damping="0.7"/>
+  </joint>
+```
+* 注意动态元素的粘滞阻尼系数为0.7 N * m * s / rad，阻尼就是用于“减慢”移动关节的任何关节速度（在这种情况下，每个角速度的扭矩）的反向力的量,直至静止。
+* 通过测试不同的阻尼量并观察摆动摆的“逼真”程度来确定0.7 N * m * s / rad的值。 我们鼓励您现在使用此值（增加/减少它）以了解它如何影响物理引擎。
+### <gazebo> Elements For Joints
+
+|名字|类型|描述|
+|---|---|---|
+|stopCfm/stopErp|double|ODE使用的联合停止约束力混合（cfm）和误差减少参数（erp）|
+|provideFeedback|bool|允许关节通过Gazebo插件发布其扳手数据（力 - 扭矩）(译者注：wrench data我不知道怎么翻译，先用直译)|
+|implicitSpringDamper/cfmDamping|bool|如果此标志设置为true，则ODE将使用ERP和CFM来模拟阻尼。 这是一种比默认阻尼标签更稳定的阻尼数值方法。 不推荐使用cfmDamping元素，应将其更改为implicitSpringDamper|
+|fudgeFactor|double|缩放在joint limits下的joint motor的多余部分。 应介于0和1之间|
+
+* 同样，类似于<robot>和<link>的<gazebo>元素，任何未根据上表解析的任意blob都将插入到SDF中相应的<joint>元素中。 这对于插件特别有用，如ROS电机和传感器插件教程中所述。
+## 验证Gazebo模型的工作
+* 安装Gazebo后，可以使用一个简单的工具来检查URDF是否可以正确转换为SDF。 只需运行以下命令：
+```
+ # gazebo2 and below
+  gzsdf print MODEL.urdf
+  # gazebo3 and above
+  gz sdf -p MODEL.urdf
+```
+* 这将显示从输入URDF生成的SDF以及有关生成SDF所需的缺失信息的任何警告。
+* 注意：在Gazebo 1.9及更高版本中，一些调试信息已移至您可以查看的日志文件：
+```
+  cat ~/.gazebo/gzsdf.log
+```
+## 在Gazebo中查看URDF
+* 在本教程的开头已经介绍了在Gazebo中查看RRBot。 对于您自己的自定义机器人，我们假设其URDF位于子文件夹/ urdf中名为MYROBOT_description的ROS包中。 使用ROS从该位置打开URDF到Gazebo的方法在前面的教程[Using roslaunch Files to Spawn Models](http://gazebosim.org/tutorials?tut=ros_roslaunch)中有所介绍。 如果您尚未完成该教程，请立即执行此操作。
+* 从该教程中，您应该为自定义机器人提供两个ROS包：MYROBOT_description和MYROBOT_gazebo。 要查看您的机器人并在Gazebo中测试它，您现在应该可以运行如下操作：
+```
+roslaunch MYROBOT_gazebo MYROBOT.launch
+```
+* 这应该启动Gazebo服务器和GUI客户端，并在您的机器人内部自动启动。
+##  调整你的模型
+* 如果您的机器人模型在Gazebo中出现意外行为，可能是因为您的URDF需要进一步调整才能在Gazebo中准确地表示其物理特性。 有关Gazebo中可用的各种属性的更多信息，请参阅SDF用户指南，这些属性也可通过<gazebo>标签在URDF中获得。
+## 与世界分享您的机器人
+*  如果你有一个通用的机器人，其他人可能想在Gazebo中使用，我们鼓励你将你的URDF添加到[Gazebo模型数据库](http://gazebosim.org/tutorials?tut=model_structure&cat=build_robot)。 它是Gazebo连接的在线服务器，用于从互联网上下载模型。 它的Mercurial存储库位于Bitbucket。 有关如何提交拉动请求以将机器人添加到数据库的信息，请参阅Gazebo Model Database文档。
+## 下一步
+* 你已经学会了在Gazebo中使用带有URDF文件的ROS包，并且知道怎样在Gazebo中使自定义URDF文件工作。现在你已经准备好学习给你的URDF文件添加插件，使你机器人在不同方面和不同的模拟环境都能被控制。参考[ROS Motor and Sensor Plugins](http://gazebosim.org/tutorials?tut=ros_gzplugins)
+#### [原文链接](http://gazebosim.org/tutorials/?tut=ros_urdf),翻译：谷歌翻译、文岩
