@@ -1,1 +1,1 @@
-请仔细阅读右侧Pages里的文章！
+Stay hungry,stay foolish.
