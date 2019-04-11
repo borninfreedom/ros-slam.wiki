@@ -1,1 +1,1 @@
-Welcome to the Human-posture-detection wiki!
+请仔细阅读右侧Pages里的文章！
