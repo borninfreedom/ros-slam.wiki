@@ -11,4 +11,5 @@ cd ~/git/repos/ros
 要想生效，只需要在终端执行 `source ./togit.sh`,source命令会指定在当前的shell环境下执行脚本，不会创建子shell，但是每次都加source也很麻烦，所以我们用下面的命令代替
 `. ./togit.sh`  (注意两点之间有个空格)
 
+如果觉着每次输两个点和一个空格也麻烦，那么还有一个神器：zsh的历史记录功能，这个以后再更。
 参考：https://blog.csdn.net/p656456564545/article/details/80663359
