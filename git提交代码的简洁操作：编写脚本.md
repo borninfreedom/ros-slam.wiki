@@ -14,3 +14,5 @@ git commit -m 'date +%Y-%m-%d'    #单引号内的意思是获取当前日期
 git push
 ```
 我给他取名  git.sh   放在～目录下。
+然后执行 `chmod +x git.sh` ,赋予它执行权限。
+之后每次执行只需要  `./git.sh`  即可。
